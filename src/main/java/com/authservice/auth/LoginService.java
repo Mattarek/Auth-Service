@@ -1,0 +1,60 @@
+package com.authservice.auth;
+
+import com.authservice.account.Account;
+import com.authservice.account.AccountRepository;
+import com.authservice.account.EmailNormalizer;
+import com.authservice.common.error.BusinessException;
+import com.authservice.common.error.ErrorCode;
+import com.authservice.security.AccessToken;
+import com.authservice.security.AccessTokenIssuer;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Optional;
+
+@Service
+public class LoginService {
+	private static final String TIMING_PROTECTION_PASSWORD = "timing-protection-password";
+	private final AccountRepository accountRepository;
+	private final PasswordEncoder passwordEncoder;
+	private final AccessTokenIssuer accessTokenIssuer;
+	private final LoginProperties loginProperties;
+	private final Clock clock;
+	private final String dummyPasswordHash;
+
+	public LoginService(final AccountRepository accountRepository, final PasswordEncoder passwordEncoder,
+						final AccessTokenIssuer accessTokenIssuer, final LoginProperties loginProperties, final Clock clock) {
+		this.accountRepository = accountRepository;
+		this.passwordEncoder = passwordEncoder;
+		this.accessTokenIssuer = accessTokenIssuer;
+		this.loginProperties = loginProperties;
+		this.clock = clock;
+		dummyPasswordHash = passwordEncoder.encode(TIMING_PROTECTION_PASSWORD);
+	}
+
+	@Transactional(noRollbackFor = BusinessException.class)
+	public AccessToken login(final String rawEmail, final String rawPassword) {
+		final Instant now = Instant.now(clock);
+		final Optional<Account> found = accountRepository.findByEmail(EmailNormalizer.normalize(rawEmail));
+		if (found.isEmpty()) {
+			passwordEncoder.matches(rawPassword, dummyPasswordHash);
+			throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);
+		}
+		final Account account = found.get();
+		if (account.isLockedAt(now)) {
+			throw new BusinessException(ErrorCode.ACCOUNT_LOCKED);
+		}
+		if (!passwordEncoder.matches(rawPassword, account.getPasswordHash())) {
+			account.registerFailedLogin(now, loginProperties.maxFailedAttempts(), loginProperties.lockDuration());
+			throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);
+		}
+		if (account.isPendingActivation()) {
+			throw new BusinessException(ErrorCode.ACCOUNT_NOT_ACTIVATED);
+		}
+		account.registerSuccessfulLogin(now);
+		return accessTokenIssuer.issue(account.getId(), account.getRole(), now);
+	}
+}
