@@ -17,7 +17,6 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class AccessTokenIssuer {
 	static final String ROLES_CLAIM = "roles";
-
 	private final JwtEncoder jwtEncoder;
 	private final JwtProperties properties;
 
@@ -32,6 +31,6 @@ public class AccessTokenIssuer {
 				.build();
 		final JwsHeader header = JwsHeader.with(SignatureAlgorithm.RS256).build();
 		final String value = jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
-		return new AccessToken(value, expiresAt);
+		return new AccessToken(value, now, expiresAt);
 	}
 }

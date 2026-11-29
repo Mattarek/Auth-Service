@@ -25,7 +25,13 @@ public class SecurityConfig {
 				.formLogin(AbstractHttpConfigurer::disable)
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.authorizeHttpRequests(
-						auth -> auth.requestMatchers(HttpMethod.POST, "/api/v1/accounts", "/api/v1/accounts/activation", "/api/v1/accounts/activation/resend")
+						auth -> auth.requestMatchers(
+										HttpMethod.POST,
+										"/api/v1/accounts",
+										"/api/v1/accounts/activation",
+										"/api/v1/accounts/activation/resend",
+										"/api/v1/auth/login"
+								)
 								.permitAll()
 								.anyRequest()
 								.denyAll()

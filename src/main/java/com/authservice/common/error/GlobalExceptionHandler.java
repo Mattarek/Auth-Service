@@ -2,6 +2,7 @@ package com.authservice.common.error;
 
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -46,6 +47,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 		final ProblemDetail problem = toProblemDetail(ErrorCode.VALIDATION_FAILED, VALIDATION_FAILED_DETAIL);
 		problem.setProperty("errors", ex.getViolations());
 		return problem;
+	}
+
+	@ExceptionHandler(OptimisticLockingFailureException.class)
+	ProblemDetail handleOptimisticLockingFailure(final OptimisticLockingFailureException ex) {
+		log.warn("Concurrent modification detected: {}", ex.getMessage());
+		return toProblemDetail(
+				ErrorCode.CONCURRENT_MODIFICATION,
+				"The resource was modified by another request, please retry");
 	}
 
 	@ExceptionHandler(BusinessException.class)

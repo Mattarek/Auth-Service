@@ -15,7 +15,11 @@ public enum ErrorCode {
 	UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Unsupported media type"),
 	EMAIL_ALREADY_TAKEN(HttpStatus.CONFLICT, "Email already taken"),
 	TOKEN_INVALID(HttpStatus.BAD_REQUEST, "Token is invalid"),
-	TOKEN_EXPIRED(HttpStatus.GONE, "Token has expired");
+	TOKEN_EXPIRED(HttpStatus.GONE, "Token has expired"),
+	INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "Invalid email or password"),
+	ACCOUNT_NOT_ACTIVATED(HttpStatus.FORBIDDEN, "Account is not activated"),
+	ACCOUNT_LOCKED(HttpStatus.FORBIDDEN, "Account is temporarily locked"),
+	CONCURRENT_MODIFICATION(HttpStatus.CONFLICT, "Resource was modified concurrently");
 
 	private final HttpStatus status;
 	private final String title;
