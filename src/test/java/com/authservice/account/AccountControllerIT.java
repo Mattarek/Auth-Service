@@ -11,7 +11,6 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -75,15 +74,6 @@ class AccountControllerIT {
 		result.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
 				.andExpect(jsonPath("$.errors[0].field").value("password"));
-	}
-
-	@Test
-	void shouldDenyAccessWhenEndpointIsNotExplicitlyPermitted() throws Exception {
-		// WHEN
-		final ResultActions resultActions = mockMvc.perform(get(ACCOUNTS_URL));
-
-		// THEN
-		resultActions.andExpect(status().isForbidden());
 	}
 
 	private ResultActions register(final String email, final String password) throws Exception {

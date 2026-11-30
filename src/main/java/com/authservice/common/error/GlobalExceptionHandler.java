@@ -8,6 +8,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -47,6 +49,18 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 		final ProblemDetail problem = toProblemDetail(ErrorCode.VALIDATION_FAILED, VALIDATION_FAILED_DETAIL);
 		problem.setProperty("errors", ex.getViolations());
 		return problem;
+	}
+
+	@ExceptionHandler(AuthenticationException.class)
+	ProblemDetail handleAuthenticationException(final AuthenticationException ex) {
+		log.debug("Authentication failed: {}", ex.getMessage());
+		return toProblemDetail(ErrorCode.AUTHENTICATION_REQUIRED, "A valid access token is required");
+	}
+
+	@ExceptionHandler(AccessDeniedException.class)
+	ProblemDetail handleAccessDeniedException(final AccessDeniedException ex) {
+		log.debug("Access denied: {}", ex.getMessage());
+		return toProblemDetail(ErrorCode.ACCESS_DENIED, "You do not have permission to access this resource");
 	}
 
 	@ExceptionHandler(OptimisticLockingFailureException.class)

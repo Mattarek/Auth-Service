@@ -23,6 +23,20 @@ class AccountTest {
 	}
 
 	@Test
+	void shouldReplaceHashAndRecordChangeTime_whenPasswordIsChanged() {
+		// given
+		final Account account = newAccount();
+		final Instant later = NOW.plus(Duration.ofDays(1));
+
+		// when
+		account.changePassword("new-hash", later);
+
+		// then
+		assertThat(account.getPasswordHash()).isEqualTo("new-hash");
+		assertThat(account.getPasswordChangedAt()).isEqualTo(later);
+	}
+
+	@Test
 	void shouldNotBeLocked_whenAccountIsNew() {
 		// given
 		final Account account = newAccount();

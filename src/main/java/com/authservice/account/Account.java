@@ -90,6 +90,14 @@ public class Account {
 		updatedAt = now;
 	}
 
+	public void changePassword(final String newPasswordHash, final Instant now) {
+		Objects.requireNonNull(newPasswordHash, "newPasswordHash must not be null");
+		Objects.requireNonNull(now, "now must not be null");
+		passwordHash = newPasswordHash;
+		passwordChangedAt = now;
+		updatedAt = now;
+	}
+
 	public void activate(final Instant now) {
 		Objects.requireNonNull(now, "now must not be null");
 		if (!isPendingActivation()) {
