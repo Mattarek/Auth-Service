@@ -21,8 +21,9 @@ public enum ErrorCode {
 	ACCOUNT_LOCKED(HttpStatus.FORBIDDEN, "Account is temporarily locked"),
 	CONCURRENT_MODIFICATION(HttpStatus.CONFLICT, "Resource was modified concurrently"),
 	AUTHENTICATION_REQUIRED(HttpStatus.UNAUTHORIZED, "Authentication required"),
-	ACCESS_DENIED(HttpStatus.FORBIDDEN, "Access denied");
-	
+	ACCESS_DENIED(HttpStatus.FORBIDDEN, "Access denied"),
+	CURRENT_PASSWORD_INCORRECT(HttpStatus.BAD_REQUEST, "Current password is incorrect");
+
 	private final HttpStatus status;
 	private final String title;
 }
