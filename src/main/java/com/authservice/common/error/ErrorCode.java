@@ -19,8 +19,10 @@ public enum ErrorCode {
 	INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "Invalid email or password"),
 	ACCOUNT_NOT_ACTIVATED(HttpStatus.FORBIDDEN, "Account is not activated"),
 	ACCOUNT_LOCKED(HttpStatus.FORBIDDEN, "Account is temporarily locked"),
-	CONCURRENT_MODIFICATION(HttpStatus.CONFLICT, "Resource was modified concurrently");
-
+	CONCURRENT_MODIFICATION(HttpStatus.CONFLICT, "Resource was modified concurrently"),
+	AUTHENTICATION_REQUIRED(HttpStatus.UNAUTHORIZED, "Authentication required"),
+	ACCESS_DENIED(HttpStatus.FORBIDDEN, "Access denied");
+	
 	private final HttpStatus status;
 	private final String title;
 }
