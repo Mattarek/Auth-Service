@@ -1,10 +1,7 @@
 package com.authservice.account;
 
-import com.authservice.common.error.BusinessException;
-import com.authservice.common.error.ErrorCode;
 import com.authservice.token.OneTimeToken;
-import com.authservice.token.OneTimeTokenRepository;
-import com.authservice.token.TokenGenerator;
+import com.authservice.token.OneTimeTokenService;
 import com.authservice.token.TokenPurpose;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -17,9 +14,8 @@ import java.time.Instant;
 @RequiredArgsConstructor
 public class ActivationService {
 	private final AccountRepository accountRepository;
-	private final OneTimeTokenRepository oneTimeTokenRepository;
 	private final ActivationTokenIssuer activationTokenIssuer;
-	private final TokenGenerator tokenGenerator;
+	private final OneTimeTokenService oneTimeTokenService;
 	private final Clock clock;
 
 	@Transactional
@@ -32,16 +28,7 @@ public class ActivationService {
 	@Transactional
 	public void activate(final String rawToken) {
 		final Instant now = Instant.now(clock);
-		final OneTimeToken oneTimeToken =
-				oneTimeTokenRepository.findByTokenHashAndPurpose(tokenGenerator.hash(rawToken), TokenPurpose.ACTIVATION)
-						.filter(found -> !found.isUsed())
-						.orElseThrow(() -> new BusinessException(ErrorCode.TOKEN_INVALID));
-
-		if (oneTimeToken.isExpiredAt(now)) {
-			throw new BusinessException(ErrorCode.TOKEN_EXPIRED);
-		}
-
-		oneTimeToken.markUsed(now);
-		oneTimeToken.getAccount().activate(now);
+		final OneTimeToken token = oneTimeTokenService.consume(rawToken, TokenPurpose.ACTIVATION, now);
+		token.getAccount().activate(now);
 	}
 }

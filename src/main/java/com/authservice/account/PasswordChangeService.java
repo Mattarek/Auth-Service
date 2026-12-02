@@ -42,9 +42,11 @@ public class PasswordChangeService {
 		final List<FieldViolation> violations = new ArrayList<>();
 		passwordPolicy.validate(newPassword, account.getEmail())
 				.forEach(message -> violations.add(new FieldViolation(NEW_PASSWORD_FIELD, message)));
+
 		if (passwordEncoder.matches(newPassword, account.getPasswordHash())) {
 			violations.add(new FieldViolation(NEW_PASSWORD_FIELD, "must be different from the current password"));
 		}
+
 		if (!violations.isEmpty()) {
 			throw new FieldValidationException(violations);
 		}

@@ -59,6 +59,7 @@ public class Account {
 		account.passwordChangedAt = now;
 		account.createdAt = now;
 		account.updatedAt = now;
+
 		return account;
 	}
 
