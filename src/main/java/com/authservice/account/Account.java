@@ -111,4 +111,8 @@ public class Account {
 	public boolean isPendingActivation() {
 		return status == AccountStatus.PENDING_ACTIVATION;
 	}
+
+	public boolean isActive() {
+		return status == AccountStatus.ACTIVE;
+	}
 }
