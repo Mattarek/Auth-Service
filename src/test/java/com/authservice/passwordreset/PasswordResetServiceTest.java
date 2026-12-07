@@ -1,0 +1,105 @@
+package com.authservice.passwordreset;
+
+import com.authservice.account.Account;
+import com.authservice.account.AccountRepository;
+import com.authservice.token.OneTimeTokenService;
+import com.authservice.token.TokenProperties;
+import com.authservice.token.TokenPurpose;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+public class PasswordResetServiceTest {
+	private static final Instant NOW = Instant.parse("2026-12-01T10:00:00Z");
+	private static final Duration RESET_VAlIDITY = Duration.ofMinutes(30);
+	private static final String EMAIL = "jan@example.com";
+
+	@Mock
+	private AccountRepository accountRepository;
+
+	@Mock
+	private OneTimeTokenService oneTimeTokenService;
+
+	@Mock
+	private ApplicationEventPublisher applicationEventPublisher;
+
+	private PasswordResetService passwordResetService;
+
+	@BeforeEach
+	void setUp() {
+		passwordResetService = new PasswordResetService(
+				accountRepository,
+				oneTimeTokenService,
+				new TokenProperties(Duration.ofHours(24), RESET_VAlIDITY),
+				applicationEventPublisher,
+				Clock.fixed(NOW, ZoneOffset.UTC)
+		);
+	}
+
+	@Test
+	void shouldIssueResetTokenAndPublishEventWhenAccountIsActive() {
+		// given
+		final Account account = createAccount();
+		account.activate(NOW);
+
+		when(accountRepository.findByEmail(EMAIL)).thenReturn(Optional.of(account));
+		when(oneTimeTokenService.issue(account, TokenPurpose.PASSWORD_RESET, RESET_VAlIDITY, NOW))
+				.thenReturn("raw-token");
+
+		final ArgumentCaptor<PasswordResetTokenIssuedEvent> eventArgumentCaptor =
+				ArgumentCaptor.forClass(PasswordResetTokenIssuedEvent.class);
+
+		// when
+		passwordResetService.requestReset("  JAN@example.com ");
+
+		// then
+		verify(applicationEventPublisher).publishEvent(eventArgumentCaptor.capture());
+		assertThat(eventArgumentCaptor.getValue().email()).isEqualTo(EMAIL);
+		assertThat(eventArgumentCaptor.getValue().resetToken()).isEqualTo("raw-token");
+	}
+
+	@Test
+	void shouldDoNothingWhenAccountIsPendingActivation() {
+		// given
+		final Account account = createAccount();
+		when(accountRepository.findByEmail(EMAIL)).thenReturn(Optional.of(account));
+
+		// when
+		passwordResetService.requestReset(EMAIL);
+
+		// then
+		verifyNoInteractions(oneTimeTokenService, applicationEventPublisher);
+	}
+
+	@Test
+	void shouldDoNothingWhenEmailIsUnknown() {
+		// given
+		when(accountRepository.findByEmail(EMAIL)).thenReturn(Optional.empty());
+
+		// when
+		passwordResetService.requestReset(EMAIL);
+
+		// then
+		verifyNoInteractions(oneTimeTokenService, applicationEventPublisher);
+	}
+
+	private Account createAccount() {
+		return Account.register(EMAIL, "hash", NOW);
+	}
+}
