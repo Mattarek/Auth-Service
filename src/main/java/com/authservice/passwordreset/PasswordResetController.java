@@ -20,4 +20,10 @@ class PasswordResetController {
 	void requestReset(@Valid @RequestBody final PasswordResetRequest request) {
 		passwordResetService.requestReset(request.email());
 	}
+
+	@PostMapping("/confirmation")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void confirmReset(@Valid @RequestBody final PasswordResetConfirmationRequest request) {
+		passwordResetService.confirmReset(request.token(), request.newPassword());
+	}
 }
