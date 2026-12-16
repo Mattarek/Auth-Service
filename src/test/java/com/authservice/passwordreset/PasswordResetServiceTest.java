@@ -2,6 +2,10 @@ package com.authservice.passwordreset;
 
 import com.authservice.account.Account;
 import com.authservice.account.AccountRepository;
+import com.authservice.account.PasswordChangeService;
+import com.authservice.common.error.BusinessException;
+import com.authservice.common.error.ErrorCode;
+import com.authservice.token.OneTimeToken;
 import com.authservice.token.OneTimeTokenService;
 import com.authservice.token.TokenProperties;
 import com.authservice.token.TokenPurpose;
@@ -20,21 +24,27 @@ import java.time.ZoneOffset;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-public class PasswordResetServiceTest {
+class PasswordResetServiceTest {
 	private static final Instant NOW = Instant.parse("2026-12-01T10:00:00Z");
-	private static final Duration RESET_VAlIDITY = Duration.ofMinutes(30);
+	private static final Duration RESET_VALIDITY = Duration.ofMinutes(30);
 	private static final String EMAIL = "jan@example.com";
+	private static final String RAW_TOKEN = "raw-token";
+	private static final String NEW_PASSWORD = "newpassword2";
 
 	@Mock
 	private AccountRepository accountRepository;
 
 	@Mock
 	private OneTimeTokenService oneTimeTokenService;
+
+	@Mock
+	private PasswordChangeService passwordChangeService;
 
 	@Mock
 	private ApplicationEventPublisher applicationEventPublisher;
@@ -46,7 +56,8 @@ public class PasswordResetServiceTest {
 		passwordResetService = new PasswordResetService(
 				accountRepository,
 				oneTimeTokenService,
-				new TokenProperties(Duration.ofHours(24), RESET_VAlIDITY),
+				passwordChangeService,
+				new TokenProperties(Duration.ofHours(24), RESET_VALIDITY),
 				applicationEventPublisher,
 				Clock.fixed(NOW, ZoneOffset.UTC)
 		);
@@ -56,11 +67,9 @@ public class PasswordResetServiceTest {
 	void shouldIssueResetTokenAndPublishEventWhenAccountIsActive() {
 		// given
 		final Account account = createAccount();
-		account.activate(NOW);
-
 		when(accountRepository.findByEmail(EMAIL)).thenReturn(Optional.of(account));
-		when(oneTimeTokenService.issue(account, TokenPurpose.PASSWORD_RESET, RESET_VAlIDITY, NOW))
-				.thenReturn("raw-token");
+		when(oneTimeTokenService.issue(account, TokenPurpose.PASSWORD_RESET, RESET_VALIDITY, NOW))
+				.thenReturn(RAW_TOKEN);
 
 		final ArgumentCaptor<PasswordResetTokenIssuedEvent> eventArgumentCaptor =
 				ArgumentCaptor.forClass(PasswordResetTokenIssuedEvent.class);
@@ -77,7 +86,7 @@ public class PasswordResetServiceTest {
 	@Test
 	void shouldDoNothingWhenAccountIsPendingActivation() {
 		// given
-		final Account account = createAccount();
+		final Account account = Account.register(EMAIL, "hash", NOW);
 		when(accountRepository.findByEmail(EMAIL)).thenReturn(Optional.of(account));
 
 		// when
@@ -99,7 +108,41 @@ public class PasswordResetServiceTest {
 		verifyNoInteractions(oneTimeTokenService, applicationEventPublisher);
 	}
 
+	@Test
+	void shouldApplyNewPasswordToTokenOwnerWhenResetTokenIsValid() {
+		// given
+		final Account account = createAccount();
+		final OneTimeToken oneTimeToken = OneTimeToken.issue(
+				account, TokenPurpose.PASSWORD_RESET, "token-hash", NOW, RESET_VALIDITY
+		);
+
+		when(oneTimeTokenService.consume(RAW_TOKEN, TokenPurpose.PASSWORD_RESET, NOW)).thenReturn(oneTimeToken);
+
+		// when
+		passwordResetService.confirmReset(RAW_TOKEN, NEW_PASSWORD);
+
+		// then
+		verify(passwordChangeService).applyNewPassword(account, NEW_PASSWORD);
+	}
+
+	@Test
+	void shouldNotTouchPasswordWhenResetTokenIsInvalid() {
+		// given
+		when(oneTimeTokenService.consume("unknown-token", TokenPurpose.PASSWORD_RESET, NOW))
+				.thenThrow(new BusinessException(ErrorCode.TOKEN_INVALID));
+
+		// when
+		final BusinessException exception = catchThrowableOfType(BusinessException.class,
+				() -> passwordResetService.confirmReset("unknown-token", NEW_PASSWORD));
+
+		// then
+		assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.TOKEN_INVALID);
+		verifyNoInteractions(passwordChangeService);
+	}
+
 	private Account createAccount() {
-		return Account.register(EMAIL, "hash", NOW);
+		final Account account = Account.register(EMAIL, "hash", NOW);
+		account.activate(NOW);
+		return account;
 	}
 }
