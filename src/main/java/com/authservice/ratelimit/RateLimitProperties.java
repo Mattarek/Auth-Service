@@ -1,4 +1,16 @@
 package com.authservice.ratelimit;
 
-public class RateLimitProperties {
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.validation.annotation.Validated;
+
+import java.time.Duration;
+
+@Validated
+@ConfigurationProperties(prefix = "auth.rate-limit")
+public record RateLimitProperties(
+		@Min(1) int capacity,
+		@NotNull Duration refillPeriod,
+		@Min(1) long maxTrackedClients) {
 }

@@ -22,7 +22,8 @@ public enum ErrorCode {
 	CONCURRENT_MODIFICATION(HttpStatus.CONFLICT, "Resource was modified concurrently"),
 	AUTHENTICATION_REQUIRED(HttpStatus.UNAUTHORIZED, "Authentication required"),
 	ACCESS_DENIED(HttpStatus.FORBIDDEN, "Access denied"),
-	CURRENT_PASSWORD_INCORRECT(HttpStatus.BAD_REQUEST, "Current password is incorrect");
+	CURRENT_PASSWORD_INCORRECT(HttpStatus.BAD_REQUEST, "Current password is incorrect"),
+	RATE_LIMIT_EXCEEDED(HttpStatus.TOO_MANY_REQUESTS, "Too many requests");
 
 	private final HttpStatus status;
 	private final String title;
