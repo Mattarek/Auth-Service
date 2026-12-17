@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
@@ -41,6 +42,20 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 			return errorCode;
 		}
 		return statusCode.is5xxServerError() ? ErrorCode.INTERNAL_ERROR : ErrorCode.MALFORMED_REQUEST;
+	}
+
+	private static long toRetryAfterSeconds(final Duration retryAfter) {
+		final long fullSeconds = retryAfter.toSeconds();
+		final long roundedUp = retryAfter.toNanosPart() > 0 ? fullSeconds + 1 : fullSeconds;
+		return Math.max(1, roundedUp);
+	}
+
+	@ExceptionHandler(RateLimitExceededException.class)
+	ResponseEntity<ProblemDetail> handleRateLimitExceeded(final RateLimitExceededException ex) {
+		log.debug("Rate limit exceeded, retry after {}", ex.getRetryAfter());
+		return ResponseEntity.status(ex.getErrorCode().getStatus())
+				.header(HttpHeaders.RETRY_AFTER, String.valueOf(toRetryAfterSeconds(ex.getRetryAfter())))
+				.body(toProblemDetail(ex.getErrorCode(), ex.getMessage()));
 	}
 
 	@ExceptionHandler(FieldValidationException.class)

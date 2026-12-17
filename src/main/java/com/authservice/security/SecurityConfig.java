@@ -29,12 +29,7 @@ public class SecurityConfig {
 				.authorizeHttpRequests(
 						auth -> auth.requestMatchers(
 										HttpMethod.POST,
-										"/api/v1/accounts",
-										"/api/v1/accounts/activation",
-										"/api/v1/accounts/activation/resend",
-										"/api/v1/auth/login",
-										"/api/v1/password-reset/requests",
-										"/api/v1/password-reset/confirmation"
+										PublicEndpoints.POST_PATHS.toArray(String[]::new)
 								)
 								.permitAll()
 								.requestMatchers(
