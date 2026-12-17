@@ -64,9 +64,9 @@ class PasswordResetServiceTest {
 	}
 
 	@Test
-	void shouldIssueResetTokenAndPublishEventWhenAccountIsActive() {
+	void shouldIssueResetTokenAndPublishEvent_whenAccountIsActive() {
 		// given
-		final Account account = createAccount();
+		final Account account = createActiveAccount();
 		when(accountRepository.findByEmail(EMAIL)).thenReturn(Optional.of(account));
 		when(oneTimeTokenService.issue(account, TokenPurpose.PASSWORD_RESET, RESET_VALIDITY, NOW))
 				.thenReturn(RAW_TOKEN);
@@ -80,11 +80,11 @@ class PasswordResetServiceTest {
 		// then
 		verify(applicationEventPublisher).publishEvent(eventArgumentCaptor.capture());
 		assertThat(eventArgumentCaptor.getValue().email()).isEqualTo(EMAIL);
-		assertThat(eventArgumentCaptor.getValue().resetToken()).isEqualTo("raw-token");
+		assertThat(eventArgumentCaptor.getValue().resetToken()).isEqualTo(RAW_TOKEN);
 	}
 
 	@Test
-	void shouldDoNothingWhenAccountIsPendingActivation() {
+	void shouldDoNothing_whenAccountIsPendingActivation() {
 		// given
 		final Account account = Account.register(EMAIL, "hash", NOW);
 		when(accountRepository.findByEmail(EMAIL)).thenReturn(Optional.of(account));
@@ -97,7 +97,7 @@ class PasswordResetServiceTest {
 	}
 
 	@Test
-	void shouldDoNothingWhenEmailIsUnknown() {
+	void shouldDoNothing_whenEmailIsUnknown() {
 		// given
 		when(accountRepository.findByEmail(EMAIL)).thenReturn(Optional.empty());
 
@@ -109,9 +109,9 @@ class PasswordResetServiceTest {
 	}
 
 	@Test
-	void shouldApplyNewPasswordToTokenOwnerWhenResetTokenIsValid() {
+	void shouldApplyNewPasswordToTokenOwner_whenResetTokenIsValid() {
 		// given
-		final Account account = createAccount();
+		final Account account = createActiveAccount();
 		final OneTimeToken oneTimeToken = OneTimeToken.issue(
 				account, TokenPurpose.PASSWORD_RESET, "token-hash", NOW, RESET_VALIDITY
 		);
@@ -126,7 +126,7 @@ class PasswordResetServiceTest {
 	}
 
 	@Test
-	void shouldNotTouchPasswordWhenResetTokenIsInvalid() {
+	void shouldNotTouchPassword_whenResetTokenIsInvalid() {
 		// given
 		when(oneTimeTokenService.consume("unknown-token", TokenPurpose.PASSWORD_RESET, NOW))
 				.thenThrow(new BusinessException(ErrorCode.TOKEN_INVALID));
@@ -140,7 +140,7 @@ class PasswordResetServiceTest {
 		verifyNoInteractions(passwordChangeService);
 	}
 
-	private Account createAccount() {
+	private Account createActiveAccount() {
 		final Account account = Account.register(EMAIL, "hash", NOW);
 		account.activate(NOW);
 		return account;
