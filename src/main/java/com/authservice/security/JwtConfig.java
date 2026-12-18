@@ -1,7 +1,9 @@
 package com.authservice.security;
 
 import com.nimbusds.jose.JOSEException;
+import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.jwk.JWKSet;
+import com.nimbusds.jose.jwk.KeyUse;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
 import org.springframework.context.annotation.Bean;
@@ -23,6 +25,8 @@ class JwtConfig {
 	RSAKey jwtSigningKey(final KeyPair jwtKeyPair) throws JOSEException {
 		return new RSAKey.Builder((RSAPublicKey) jwtKeyPair.getPublic())
 				.privateKey((RSAPrivateKey) jwtKeyPair.getPrivate())
+				.keyUse(KeyUse.SIGNATURE)
+				.algorithm(JWSAlgorithm.RS256)
 				.keyIDFromThumbprint()
 				.build();
 	}

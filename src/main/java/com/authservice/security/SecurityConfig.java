@@ -33,6 +33,11 @@ public class SecurityConfig {
 								)
 								.permitAll()
 								.requestMatchers(
+										HttpMethod.GET,
+										PublicEndpoints.GET_PATHS.toArray(String[]::new)
+								)
+								.permitAll()
+								.requestMatchers(
 										HttpMethod.PUT,
 										"/api/v1/accounts/me/password"
 								)
