@@ -12,6 +12,10 @@ public final class PublicEndpoints {
 			"/api/v1/password-reset/confirmation"
 	);
 
+	public static final List<String> GET_PATHS = List.of(
+			"/.well-known/jwks.json"
+	);
+
 	private PublicEndpoints() {
 	}
 }
