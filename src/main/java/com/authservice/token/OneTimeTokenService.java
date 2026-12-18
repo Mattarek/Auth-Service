@@ -31,6 +31,11 @@ public class OneTimeTokenService {
 		return token.rawValue();
 	}
 
+	@Transactional
+	public int purgeExpiredBefore(final Instant cutoff) {
+		return oneTimeTokenRepository.deleteExpiredBefore(cutoff);
+	}
+
 	@Transactional(propagation = Propagation.MANDATORY)
 	public OneTimeToken consume(
 			final String rawToken,
