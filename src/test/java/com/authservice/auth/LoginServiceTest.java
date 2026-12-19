@@ -2,6 +2,7 @@ package com.authservice.auth;
 
 import com.authservice.account.Account;
 import com.authservice.account.AccountRepository;
+import com.authservice.account.PasswordExpiryProperties;
 import com.authservice.account.Role;
 import com.authservice.common.error.BusinessException;
 import com.authservice.common.error.ErrorCode;
@@ -39,16 +40,13 @@ class LoginServiceTest {
 	private static final String PASSWORD_HASH = "stored-hash";
 	private static final int MAX_FAILED_ATTEMPTS = 5;
 	private static final Duration LOCK_DURATION = Duration.ofMinutes(15);
-
+	private static final Duration MAX_PASSWORD_AGE = Duration.ofDays(180);
 	@Mock
 	private AccountRepository accountRepository;
-
 	@Mock
 	private PasswordEncoder passwordEncoder;
-
 	@Mock
 	private AccessTokenIssuer accessTokenIssuer;
-
 	private LoginService loginService;
 
 	@BeforeEach
@@ -57,9 +55,28 @@ class LoginServiceTest {
 				accountRepository,
 				passwordEncoder,
 				accessTokenIssuer,
+				new PasswordExpiryProperties(MAX_PASSWORD_AGE),
 				new LoginProperties(MAX_FAILED_ATTEMPTS, LOCK_DURATION),
 				Clock.fixed(NOW, ZoneOffset.UTC)
 		);
+	}
+
+	@Test
+	void shouldRejectWithPasswordExpired_whenPasswordIsOlderThanMaxAge() {
+		// given
+		final Account account = Account.register(EMAIL, PASSWORD_HASH, NOW.minus(MAX_PASSWORD_AGE));
+		account.activate(NOW.minus(MAX_PASSWORD_AGE));
+		when(accountRepository.findByEmail(EMAIL)).thenReturn(Optional.of(account));
+		when(passwordEncoder.matches(PASSWORD, PASSWORD_HASH)).thenReturn(true);
+
+		// when
+		final BusinessException exception = catchThrowableOfType(BusinessException.class,
+				() -> loginService.login(EMAIL, PASSWORD)
+		);
+
+		// then
+		assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.PASSWORD_EXPIRED);
+		verifyNoInteractions(accessTokenIssuer);
 	}
 
 	@Test

@@ -23,7 +23,8 @@ public enum ErrorCode {
 	AUTHENTICATION_REQUIRED(HttpStatus.UNAUTHORIZED, "Authentication required"),
 	ACCESS_DENIED(HttpStatus.FORBIDDEN, "Access denied"),
 	CURRENT_PASSWORD_INCORRECT(HttpStatus.BAD_REQUEST, "Current password is incorrect"),
-	RATE_LIMIT_EXCEEDED(HttpStatus.TOO_MANY_REQUESTS, "Too many requests");
+	RATE_LIMIT_EXCEEDED(HttpStatus.TOO_MANY_REQUESTS, "Too many requests"),
+	PASSWORD_EXPIRED(HttpStatus.FORBIDDEN, "Password has expired");
 
 	private final HttpStatus status;
 	private final String title;

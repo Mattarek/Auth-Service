@@ -108,6 +108,16 @@ public class Account {
 		updatedAt = now;
 	}
 
+	public Instant passwordExpiresAt(final Duration maxPasswordAge) {
+		Objects.requireNonNull(maxPasswordAge, "maxPasswordAge must not be null");
+		return passwordChangedAt.plus(maxPasswordAge);
+	}
+
+	public boolean isPasswordExpiredAt(final Instant now, final Duration maxPasswordAge) {
+		Objects.requireNonNull(now, "now must not be null");
+		return !now.isBefore(passwordExpiresAt(maxPasswordAge));
+	}
+
 	public boolean isPendingActivation() {
 		return status == AccountStatus.PENDING_ACTIVATION;
 	}

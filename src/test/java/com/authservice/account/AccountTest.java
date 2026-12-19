@@ -11,6 +11,7 @@ class AccountTest {
 	private static final Instant NOW = Instant.parse("2026-11-24T10:00:00Z");
 	private static final int MAX_FAILED_ATTEMPTS = 5;
 	private static final Duration LOCK_DURATION = Duration.ofMinutes(15);
+	private static final Duration MAX_PASSWORD_AGE = Duration.ofDays(180);
 
 	private static Account newAccount() {
 		return Account.register("jan@example.com", "hash", NOW);
@@ -20,6 +21,46 @@ class AccountTest {
 		for (int attempt = 0; attempt < times; attempt++) {
 			account.registerFailedLogin(NOW, MAX_FAILED_ATTEMPTS, LOCK_DURATION);
 		}
+	}
+
+	@Test
+	void shouldNotBeExpired_whenPasswordIsYoungerThanMaxAge() {
+		// given
+		final Account account = newAccount();
+		final Instant justBeforeExpiry = NOW.plus(MAX_PASSWORD_AGE).minusSeconds(1);
+
+		// when
+		final boolean expired = account.isPasswordExpiredAt(justBeforeExpiry, MAX_PASSWORD_AGE);
+
+		// then
+		assertThat(expired).isFalse();
+	}
+
+	@Test
+	void shouldBeExpired_whenPasswordReachesMaxAge() {
+		// given
+		final Account account = newAccount();
+		final Instant expiryMoment = NOW.plus(Duration.ofDays(180));
+
+		// when
+		final boolean expired = account.isPasswordExpiredAt(expiryMoment, MAX_PASSWORD_AGE);
+
+		// then
+		assertThat(expired).isTrue();
+	}
+
+	@Test
+	void shouldStartNewExpiryPeriod_whenPasswordIsChanged() {
+		// given
+		final Account account = newAccount();
+		final Instant changedAt = NOW.plus(Duration.ofDays(100));
+		account.changePassword("new-hash", changedAt);
+
+		// when
+		final Instant expiredAt = account.passwordExpiresAt(MAX_PASSWORD_AGE);
+
+		//then
+		assertThat(expiredAt).isEqualTo(changedAt.plus(MAX_PASSWORD_AGE));
 	}
 
 	@Test
