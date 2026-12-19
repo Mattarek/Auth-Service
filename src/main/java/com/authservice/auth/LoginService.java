@@ -3,6 +3,7 @@ package com.authservice.auth;
 import com.authservice.account.Account;
 import com.authservice.account.AccountRepository;
 import com.authservice.account.EmailNormalizer;
+import com.authservice.account.PasswordExpiryProperties;
 import com.authservice.common.error.BusinessException;
 import com.authservice.common.error.ErrorCode;
 import com.authservice.security.AccessToken;
@@ -24,13 +25,19 @@ public class LoginService {
 	private final LoginProperties loginProperties;
 	private final Clock clock;
 	private final String dummyPasswordHash;
+	private final PasswordExpiryProperties passwordExpiryProperties;
 
-	public LoginService(final AccountRepository accountRepository, final PasswordEncoder passwordEncoder,
-						final AccessTokenIssuer accessTokenIssuer, final LoginProperties loginProperties, final Clock clock) {
+	public LoginService(final AccountRepository accountRepository,
+						final PasswordEncoder passwordEncoder,
+						final AccessTokenIssuer accessTokenIssuer,
+						final PasswordExpiryProperties passwordExpiryProperties,
+						final LoginProperties loginProperties,
+						final Clock clock) {
 		this.accountRepository = accountRepository;
 		this.passwordEncoder = passwordEncoder;
 		this.accessTokenIssuer = accessTokenIssuer;
 		this.loginProperties = loginProperties;
+		this.passwordExpiryProperties = passwordExpiryProperties;
 		this.clock = clock;
 		dummyPasswordHash = passwordEncoder.encode(TIMING_PROTECTION_PASSWORD);
 	}
@@ -53,6 +60,12 @@ public class LoginService {
 		}
 		if (account.isPendingActivation()) {
 			throw new BusinessException(ErrorCode.ACCOUNT_NOT_ACTIVATED);
+		}
+		if (account.isPasswordExpiredAt(now, passwordExpiryProperties.maxAge())) {
+			throw new BusinessException(
+					ErrorCode.PASSWORD_EXPIRED,
+					"Password has expired, set a new one with the password reset flow"
+			);
 		}
 		account.registerSuccessfulLogin(now);
 		return accessTokenIssuer.issue(account.getId(), account.getRole(), now);
