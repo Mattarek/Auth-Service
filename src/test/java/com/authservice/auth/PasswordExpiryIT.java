@@ -115,7 +115,7 @@ class PasswordExpiryIT {
 				.findFirst();
 	}
 
-	public ResultActions confirmReset(final String resetToken, final String newPassword) throws Exception {
+	private ResultActions confirmReset(final String resetToken, final String newPassword) throws Exception {
 		return mockMvc.perform(post("/api/v1/password-reset/confirmation")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("""

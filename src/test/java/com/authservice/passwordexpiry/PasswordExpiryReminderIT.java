@@ -6,7 +6,6 @@ import com.authservice.account.RegistrationService;
 import com.authservice.notification.ActivationLinkNotification;
 import com.authservice.notification.MockNotificationClient;
 import com.authservice.notification.PasswordExpiryReminderNotification;
-import com.authservice.passwordexpiry.PasswordExpiryService;
 import com.authservice.support.MutableClock;
 import com.authservice.support.MutableClockConfiguration;
 import org.junit.jupiter.api.Test;
