@@ -17,7 +17,10 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -110,5 +113,19 @@ public class OneTimeTokenServiceTest {
 		when(oneTimeTokenRepository.findByTokenHashAndPurpose(TOKEN_HASH, TokenPurpose.PASSWORD_RESET))
 				.thenReturn(Optional.of(token));
 		return token;
+	}
+
+	@Test
+	void shouldKeepEarlierTokens_whenIssuingTokenOfPurposeWithManyActiveTokens() {
+		// given
+		when(tokenGenerator.generate()).thenReturn(new GeneratedToken(RAW_TOKEN, TOKEN_HASH));
+
+		// when
+		final String rawToken = oneTimeTokenService.issue(account, TokenPurpose.PASSWORD_EXPIRY, VALIDITY, NOW);
+
+		// then
+		assertThat(rawToken).isEqualTo(RAW_TOKEN);
+		verify(oneTimeTokenRepository, never()).deleteUnused(any(), any());
+		verify(oneTimeTokenRepository).save(any(OneTimeToken.class));
 	}
 }

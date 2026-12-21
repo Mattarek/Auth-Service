@@ -9,7 +9,9 @@ public final class PublicEndpoints {
 			"/api/v1/accounts/activation/resend",
 			"/api/v1/auth/login",
 			"/api/v1/password-reset/requests",
-			"/api/v1/password-reset/confirmation"
+			"/api/v1/password-reset/confirmation",
+			"/api/v1/password-reset/confirmation",
+			"/api/v1/password-expiry/confirmation"
 	);
 
 	public static final List<String> GET_PATHS = List.of(

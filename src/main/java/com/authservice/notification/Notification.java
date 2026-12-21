@@ -3,6 +3,7 @@ package com.authservice.notification;
 public sealed interface Notification permits
 		ActivationLinkNotification,
 		PasswordResetLinkNotification,
-		PasswordChangedNotification {
+		PasswordChangedNotification,
+		PasswordExpiryReminderNotification {
 	String email();
 }

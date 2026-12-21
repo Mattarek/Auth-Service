@@ -19,6 +19,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -55,7 +56,7 @@ class LoginServiceTest {
 				accountRepository,
 				passwordEncoder,
 				accessTokenIssuer,
-				new PasswordExpiryProperties(MAX_PASSWORD_AGE),
+				new PasswordExpiryProperties(MAX_PASSWORD_AGE, List.of(30, 14, 7, 3, 1), 7),
 				new LoginProperties(MAX_FAILED_ATTEMPTS, LOCK_DURATION),
 				Clock.fixed(NOW, ZoneOffset.UTC)
 		);
