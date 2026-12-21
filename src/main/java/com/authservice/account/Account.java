@@ -13,7 +13,9 @@ import org.hibernate.annotations.UuidGenerator;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Objects;
+import java.util.OptionalInt;
 import java.util.UUID;
 
 @Entity
@@ -40,6 +42,7 @@ public class Account {
 	private int failedLoginAttempts;
 
 	private Instant lockedUntil;
+	private Integer lastExpiryReminderDays;
 
 	@Version
 	private Long version;
@@ -96,6 +99,7 @@ public class Account {
 		Objects.requireNonNull(now, "now must not be null");
 		passwordHash = newPasswordHash;
 		passwordChangedAt = now;
+		lastExpiryReminderDays = null;
 		updatedAt = now;
 	}
 
@@ -116,6 +120,30 @@ public class Account {
 	public boolean isPasswordExpiredAt(final Instant now, final Duration maxPasswordAge) {
 		Objects.requireNonNull(now, "now must not be null");
 		return !now.isBefore(passwordExpiresAt(maxPasswordAge));
+	}
+
+	public OptionalInt dueExpiryReminder(
+			final Instant now,
+			final Duration maxPasswordAge,
+			final List<Integer> reminderdays
+	) {
+		Objects.requireNonNull(reminderdays, "reminderDays must not be null");
+		if (isPasswordExpiredAt(now, maxPasswordAge)) {
+			return OptionalInt.empty();
+		}
+		final Duration timeLeft = Duration.between(now, passwordExpiresAt(maxPasswordAge));
+
+		return reminderdays.stream()
+				.mapToInt(Integer::intValue)
+				.filter(days -> timeLeft.compareTo(Duration.ofDays(days)) <= 0)
+				.filter(days -> lastExpiryReminderDays == null || days < lastExpiryReminderDays)
+				.min();
+	}
+
+	public void recordExpiryReminder(final int reminderDays, final Instant now) {
+		Objects.requireNonNull(now, "now must not be null");
+		lastExpiryReminderDays = reminderDays;
+		updatedAt = now;
 	}
 
 	public boolean isPendingActivation() {

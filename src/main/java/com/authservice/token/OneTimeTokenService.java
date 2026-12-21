@@ -18,13 +18,21 @@ public class OneTimeTokenService {
 	private final TokenGenerator tokenGenerator;
 
 	@Transactional(propagation = Propagation.MANDATORY)
+	public void revokeUnused(final Account account, final TokenPurpose tokenPurpose) {
+		oneTimeTokenRepository.deleteUnused(account, tokenPurpose);
+	}
+
+	@Transactional(propagation = Propagation.MANDATORY)
 	public String issue(
 			final Account account,
 			final TokenPurpose tokenPurpose,
 			final Duration validity,
 			final Instant now
 	) {
-		oneTimeTokenRepository.deleteUnused(account, tokenPurpose);
+		if (tokenPurpose.isSingleActive()) {
+			oneTimeTokenRepository.deleteUnused(account, tokenPurpose);
+		}
+
 		final GeneratedToken token = tokenGenerator.generate();
 
 		oneTimeTokenRepository.save(OneTimeToken.issue(account, tokenPurpose, token.hash(), now, validity));

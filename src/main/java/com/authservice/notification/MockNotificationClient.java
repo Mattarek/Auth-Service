@@ -23,9 +23,13 @@ public class MockNotificationClient implements NotificationClient {
 		return switch (notification) {
 			case final ActivationLinkNotification n ->
 					"activation link for %s, token=%s".formatted(n.email(), n.token());
+
 			case final PasswordResetLinkNotification n ->
 					"password reset link for %s, token=%s".formatted(n.email(), n.token());
+
 			case final PasswordChangedNotification n -> "password changed notice for %s".formatted(n.email());
+			case final PasswordExpiryReminderNotification n ->
+					"password expiry reminder for %s, expiresAt=%s, token=%s".formatted(n.email(), n.expiresAt(), n.token());
 		};
 	}
 
