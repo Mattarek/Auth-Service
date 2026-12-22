@@ -26,24 +26,38 @@ public class LoginService {
 	private final Clock clock;
 	private final String dummyPasswordHash;
 	private final PasswordExpiryProperties passwordExpiryProperties;
+	private final LoginMetrics loginMetrics;
 
 	public LoginService(final AccountRepository accountRepository,
 						final PasswordEncoder passwordEncoder,
 						final AccessTokenIssuer accessTokenIssuer,
 						final PasswordExpiryProperties passwordExpiryProperties,
 						final LoginProperties loginProperties,
-						final Clock clock) {
+						final Clock clock,
+						final LoginMetrics loginMetrics) {
 		this.accountRepository = accountRepository;
 		this.passwordEncoder = passwordEncoder;
 		this.accessTokenIssuer = accessTokenIssuer;
 		this.loginProperties = loginProperties;
 		this.passwordExpiryProperties = passwordExpiryProperties;
 		this.clock = clock;
+		this.loginMetrics = loginMetrics;
 		dummyPasswordHash = passwordEncoder.encode(TIMING_PROTECTION_PASSWORD);
 	}
 
 	@Transactional(noRollbackFor = BusinessException.class)
 	public AccessToken login(final String rawEmail, final String rawPassword) {
+		try {
+			final AccessToken accessToken = authenticate(rawEmail, rawPassword);
+			loginMetrics.recordSuccess();
+			return accessToken;
+		} catch (final BusinessException ex) {
+			loginMetrics.recordFailure(ex.getErrorCode());
+			throw ex;
+		}
+	}
+
+	private AccessToken authenticate(final String rawEmail, final String rawPassword) {
 		final Instant now = Instant.now(clock);
 		final Optional<Account> found = accountRepository.findByEmail(EmailNormalizer.normalize(rawEmail));
 		if (found.isEmpty()) {

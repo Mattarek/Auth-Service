@@ -8,6 +8,8 @@ import com.authservice.common.error.BusinessException;
 import com.authservice.common.error.ErrorCode;
 import com.authservice.security.AccessToken;
 import com.authservice.security.AccessTokenIssuer;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -48,18 +50,50 @@ class LoginServiceTest {
 	private PasswordEncoder passwordEncoder;
 	@Mock
 	private AccessTokenIssuer accessTokenIssuer;
+	private MeterRegistry meterRegistry;
 	private LoginService loginService;
 
 	@BeforeEach
 	void setUp() {
+		meterRegistry = new SimpleMeterRegistry();
 		loginService = new LoginService(
 				accountRepository,
 				passwordEncoder,
 				accessTokenIssuer,
 				new PasswordExpiryProperties(MAX_PASSWORD_AGE, List.of(30, 14, 7, 3, 1), 7),
 				new LoginProperties(MAX_FAILED_ATTEMPTS, LOCK_DURATION),
-				Clock.fixed(NOW, ZoneOffset.UTC)
+				Clock.fixed(NOW, ZoneOffset.UTC),
+				new LoginMetrics(meterRegistry)
 		);
+	}
+
+	@Test
+	void shouldCountSuccessfulLogin_whenAccessTokenIsIssued() {
+		// given
+		final Account account = givenStoredAccount(true);
+		when(passwordEncoder.matches(PASSWORD, PASSWORD_HASH)).thenReturn(true);
+		when(accessTokenIssuer.issue(account.getId(), Role.USER, NOW))
+				.thenReturn(new AccessToken("jwt", NOW, NOW.plus(Duration.ofMinutes(15))));
+
+		// when
+		loginService.login(EMAIL, PASSWORD);
+
+		// then
+		assertThat(loginAttempts(LoginMetrics.SUCCESS)).isEqualTo(1.0);
+	}
+
+	@Test
+	void shouldCountFailureByErrorCode_whenLoginIsRejected() {
+		// given
+		when(accountRepository.findByEmail(EMAIL)).thenReturn(Optional.empty());
+
+		// when
+		catchThrowableOfType(BusinessException.class, () -> loginService.login(EMAIL, PASSWORD));
+
+		// then
+		assertThat(loginAttempts("invalid_credentials")).isEqualTo(1.0);
+		assertThat(meterRegistry.find(LoginMetrics.LOGIN_ATTEMPTS).tag(LoginMetrics.OUTCOME_TAG, LoginMetrics.SUCCESS).counter())
+				.isNull();
 	}
 
 	@Test
@@ -193,5 +227,9 @@ class LoginServiceTest {
 		}
 		when(accountRepository.findByEmail(EMAIL)).thenReturn(Optional.of(account));
 		return account;
+	}
+
+	private double loginAttempts(final String outcome) {
+		return meterRegistry.get(LoginMetrics.LOGIN_ATTEMPTS).tag(LoginMetrics.OUTCOME_TAG, outcome).counter().count();
 	}
 }
