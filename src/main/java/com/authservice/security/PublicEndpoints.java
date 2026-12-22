@@ -10,12 +10,18 @@ public final class PublicEndpoints {
 			"/api/v1/auth/login",
 			"/api/v1/password-reset/requests",
 			"/api/v1/password-reset/confirmation",
-			"/api/v1/password-reset/confirmation",
 			"/api/v1/password-expiry/confirmation"
 	);
 
 	public static final List<String> GET_PATHS = List.of(
 			"/.well-known/jwks.json"
+	);
+
+	// reachable only when springdoc is enabled (dev); in prod springdoc is off and these paths return 404
+	public static final List<String> DOCUMENTATION_PATHS = List.of(
+			"/v3/api-docs/**",
+			"/swagger-ui/**",
+			"/swagger-ui.html"
 	);
 
 	private PublicEndpoints() {

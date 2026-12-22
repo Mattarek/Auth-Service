@@ -1,7 +1,11 @@
 package com.authservice.account;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 
-public record ResendActivationRequest(@NotBlank @Email String email) {
+public record ResendActivationRequest(
+		@Schema(example = "jan.kowalski@example.com")
+		@NotBlank @Email String email
+) {
 }
