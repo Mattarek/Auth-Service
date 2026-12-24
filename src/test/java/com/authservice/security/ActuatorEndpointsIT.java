@@ -58,6 +58,22 @@ class ActuatorEndpointsIT {
 	}
 
 	@Test
+	void shouldExposeOnlyAllowedEndpoints_whenAdminListsActuator() {
+		// given
+		final String adminToken = bearerTokenFor(Role.ADMIN);
+
+		// when / then
+		management.get().uri("/actuator").header(HttpHeaders.AUTHORIZATION, adminToken).exchange()
+				.expectStatus().isOk().expectBody()
+				.jsonPath("$._links.health").exists()
+				.jsonPath("$._links.prometheus").exists()
+				.jsonPath("$._links.heapdump").doesNotExist()
+				.jsonPath("$._links.env").doesNotExist()
+				.jsonPath("$._links.configprops").doesNotExist()
+				.jsonPath("$._links.loggers").doesNotExist();
+	}
+
+	@Test
 	void shouldReportUp_whenLivenessAndReadinessProbesAreRequested() {
 		// when / then
 		management.get().uri("/actuator/health/liveness").exchange()
