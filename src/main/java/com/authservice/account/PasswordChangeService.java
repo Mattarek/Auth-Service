@@ -26,6 +26,7 @@ public class PasswordChangeService {
 	private final PasswordEncoder passwordEncoder;
 	private final ApplicationEventPublisher eventPublisher;
 	private final Clock clock;
+	private final AccountMetrics accountMetrics;
 
 	@Transactional
 	public void changePassword(final UUID accountId, final String currentPassword, final String newPassword) {
@@ -36,14 +37,15 @@ public class PasswordChangeService {
 			throw new BusinessException(ErrorCode.CURRENT_PASSWORD_INCORRECT);
 		}
 
-		applyNewPassword(account, newPassword);
+		applyNewPassword(account, newPassword, PasswordChangeType.CHANGE);
 	}
 
 	@Transactional(propagation = Propagation.MANDATORY)
-	public void applyNewPassword(final Account account, final String newPassword) {
+	public void applyNewPassword(final Account account, final String newPassword, final PasswordChangeType type) {
 		validateNewPassword(account, newPassword);
 		account.changePassword(passwordEncoder.encode(newPassword), Instant.now(clock));
 		eventPublisher.publishEvent(new PasswordChangedEvent(account.getId(), account.getEmail()));
+		accountMetrics.recordPasswordChange(type);
 	}
 
 	private void validateNewPassword(final Account account, final String newPassword) {

@@ -23,6 +23,7 @@ public class RegistrationService {
 	private final PasswordEncoder passwordEncoder;
 	private final ActivationTokenIssuer activationTokenIssuer;
 	private final Clock clock;
+	private final AccountMetrics accountMetrics;
 
 	@Transactional
 	public Account register(final String rawEmail, final String rawPassword) {
@@ -34,6 +35,7 @@ public class RegistrationService {
 		final Instant now = Instant.now(clock);
 		final Account account = saveAccount(Account.register(email, passwordEncoder.encode(rawPassword), now));
 		activationTokenIssuer.issue(account, now);
+		accountMetrics.recordRegistration();
 		return account;
 	}
 

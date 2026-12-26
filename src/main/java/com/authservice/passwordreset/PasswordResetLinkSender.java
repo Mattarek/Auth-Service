@@ -1,6 +1,8 @@
 package com.authservice.passwordreset;
 
+import com.authservice.notification.Notification;
 import com.authservice.notification.NotificationClient;
+import com.authservice.notification.NotificationMetrics;
 import com.authservice.notification.PasswordResetLinkNotification;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -13,12 +15,15 @@ import org.springframework.transaction.event.TransactionalEventListener;
 @RequiredArgsConstructor
 public class PasswordResetLinkSender {
 	private final NotificationClient notificationClient;
+	private final NotificationMetrics notificationMetrics;
 
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
 	void onPasswordResetTokenIssued(final PasswordResetTokenIssuedEvent event) {
+		final Notification notification = new PasswordResetLinkNotification(event.email(), event.resetToken());
 		try {
-			notificationClient.send(new PasswordResetLinkNotification(event.email(), event.resetToken()));
+			notificationClient.send(notification);
 		} catch (final RuntimeException ex) {
+			notificationMetrics.recordFailure(notification);
 			log.error("Failed to send password reset link for account {}", event.accountId(), ex);
 		}
 	}
