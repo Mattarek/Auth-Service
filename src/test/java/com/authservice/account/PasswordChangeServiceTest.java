@@ -4,6 +4,8 @@ import com.authservice.common.error.BusinessException;
 import com.authservice.common.error.ErrorCode;
 import com.authservice.common.error.FieldValidationException;
 import com.authservice.common.error.FieldViolation;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -48,17 +50,20 @@ class PasswordChangeServiceTest {
 	@Mock
 	private ApplicationEventPublisher eventPublisher;
 
+	private MeterRegistry meterRegistry;
 	private PasswordChangeService passwordChangeService;
 	private Account account;
 
 	@BeforeEach
 	void setUp() {
+		meterRegistry = new SimpleMeterRegistry();
 		passwordChangeService = new PasswordChangeService(
 				accountRepository,
 				passwordPolicy,
 				passwordEncoder,
 				eventPublisher,
-				Clock.fixed(NOW, ZoneOffset.UTC)
+				Clock.fixed(NOW, ZoneOffset.UTC),
+				new AccountMetrics(meterRegistry)
 		);
 		account = Account.register(EMAIL, CURRENT_HASH, REGISTERED_AT);
 		when(accountRepository.findById(ACCOUNT_ID)).thenReturn(Optional.of(account));
@@ -79,6 +84,34 @@ class PasswordChangeServiceTest {
 		assertThat(account.getPasswordHash()).isEqualTo("new-hash");
 		assertThat(account.getPasswordChangedAt()).isEqualTo(NOW);
 		verify(eventPublisher).publishEvent(any(PasswordChangedEvent.class));
+	}
+
+	@Test
+	void shouldCountPasswordChangeByType_whenPasswordIsChanged() {
+		// given
+		when(passwordEncoder.matches(CURRENT_PASSWORD, CURRENT_HASH)).thenReturn(true);
+		when(passwordPolicy.validate(NEW_PASSWORD, EMAIL)).thenReturn(List.of());
+		when(passwordEncoder.matches(NEW_PASSWORD, CURRENT_HASH)).thenReturn(false);
+		when(passwordEncoder.encode(NEW_PASSWORD)).thenReturn("new-hash");
+
+		// when
+		passwordChangeService.changePassword(ACCOUNT_ID, CURRENT_PASSWORD, NEW_PASSWORD);
+
+		// then
+		assertThat(passwordChanges("change")).isEqualTo(1.0);
+	}
+
+	@Test
+	void shouldNotCountPasswordChange_whenCurrentPasswordIsWrong() {
+		// given
+		when(passwordEncoder.matches("wrong-password1", CURRENT_HASH)).thenReturn(false);
+
+		// when
+		catchThrowableOfType(BusinessException.class,
+				() -> passwordChangeService.changePassword(ACCOUNT_ID, "wrong-password1", NEW_PASSWORD));
+
+		// then
+		assertThat(meterRegistry.find(AccountMetrics.PASSWORD_CHANGES).counter()).isNull();
 	}
 
 	@Test
@@ -126,5 +159,9 @@ class PasswordChangeServiceTest {
 		assertThat(exception.getViolations())
 				.containsExactly(new FieldViolation("newPassword", "must be different from the current password"));
 		verifyNoInteractions(eventPublisher);
+	}
+
+	private double passwordChanges(final String type) {
+		return meterRegistry.get(AccountMetrics.PASSWORD_CHANGES).tag(AccountMetrics.TYPE_TAG, type).counter().count();
 	}
 }

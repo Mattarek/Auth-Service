@@ -4,6 +4,7 @@ import com.authservice.account.Account;
 import com.authservice.account.AccountRepository;
 import com.authservice.account.AccountStatus;
 import com.authservice.account.PasswordChangeService;
+import com.authservice.account.PasswordChangeType;
 import com.authservice.account.PasswordExpiryProperties;
 import com.authservice.token.OneTimeToken;
 import com.authservice.token.OneTimeTokenService;
@@ -54,7 +55,7 @@ public class PasswordExpiryService {
 	@Transactional
 	public void confirmPasswordChange(final String rawToken, final String newPassword) {
 		final OneTimeToken token = oneTimeTokenService.consume(rawToken, TokenPurpose.PASSWORD_EXPIRY, Instant.now(clock));
-		passwordChangeService.applyNewPassword(token.getAccount(), newPassword);
+		passwordChangeService.applyNewPassword(token.getAccount(), newPassword, PasswordChangeType.EXPIRY);
 	}
 
 	private void sendReminder(final Account account, final int reminderDays, final Instant now) {

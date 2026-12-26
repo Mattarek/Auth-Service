@@ -38,10 +38,43 @@
       ]
     },
     {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Registrations and password changes per hour",
+      "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(auth_registrations_total[1h]))",
+          "legendFormat": "registrations"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (type) (increase(auth_password_changes_total[1h]))",
+          "legendFormat": "password {{type}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Notification failures per minute by type",
+      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (type) (rate(auth_notifications_failures_total[5m])) * 60",
+          "legendFormat": "{{type}}"
+        }
+      ]
+    },
+    {
       "id": 3,
       "type": "timeseries",
       "title": "JVM heap used",
-      "gridPos": { "x": 0, "y": 8, "w": 24, "h": 8 },
+      "gridPos": { "x": 0, "y": 16, "w": 24, "h": 8 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "fieldConfig": { "defaults": { "unit": "bytes" }, "overrides": [] },
       "targets": [

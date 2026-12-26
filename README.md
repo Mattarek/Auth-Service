@@ -46,7 +46,7 @@ and covers the full password lifecycle: change, reset, expiry with reminders. Th
 | Rate limiting | Token bucket per client IP and endpoint on all public `POST` endpoints (10 requests / minute), `429` with `Retry-After` |
 | Errors | Every error is an RFC 9457 `application/problem+json` with a stable `code` (e.g. `TOKEN_INVALID`) |
 | Housekeeping | Scheduled cleanup of expired one-time tokens |
-| Observability | Liveness/readiness probes, Prometheus metrics incl. login attempts by outcome, JSON logs with `traceId` |
+| Observability | Liveness/readiness probes, Prometheus metrics for logins, registrations, password changes and notification failures, JSON logs with `traceId` |
 
 ## Architecture
 
@@ -227,8 +227,8 @@ Example error:
 | Signal | How |
 |---|---|
 | Health | `/actuator/health/liveness` (process alive), `/actuator/health/readiness` (includes the database). Details only for `ADMIN` |
-| Metrics | `/actuator/prometheus`, scraped by Prometheus every 15 s. Custom metric `auth_login_attempts_total{outcome}` plus HTTP, JVM and connection pool metrics |
-| Dashboard | Grafana dashboard *Auth Service* provisioned from `observability/grafana/`: login attempts by outcome, API p95 latency, JVM heap |
+| Metrics | `/actuator/prometheus`, scraped by Prometheus every 15 s. Custom metrics `auth_login_attempts_total{outcome}`, `auth_registrations_total`, `auth_password_changes_total{type}` (change, reset, expiry) and `auth_notifications_failures_total{type}`, plus HTTP, JVM and connection pool metrics |
+| Dashboard | Grafana dashboard *Auth Service* provisioned from `observability/grafana/`: login attempts by outcome, API p95 latency, registrations and password changes, notification failures, JVM heap |
 | Logs | ECS JSON in the `prod` profile, every line of a request carries `traceId` and `spanId` |
 
 Actuator runs on a **separate port 8081** that is not published by Docker Compose. `health` and `prometheus`
@@ -240,6 +240,7 @@ Useful PromQL:
 ```promql
 sum by (outcome) (rate(auth_login_attempts_total[5m])) * 60          # login attempts per minute
 sum by (status) (rate(http_server_requests_seconds_count[5m]))        # requests per second by status
+sum by (type) (increase(auth_password_changes_total[1h]))             # password changes in the last hour
 up{job="auth-service"}                                                # 1 = app reachable
 ```
 

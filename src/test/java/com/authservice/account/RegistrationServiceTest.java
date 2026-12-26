@@ -4,6 +4,8 @@ import com.authservice.common.error.BusinessException;
 import com.authservice.common.error.ErrorCode;
 import com.authservice.common.error.FieldValidationException;
 import com.authservice.common.error.FieldViolation;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -42,16 +44,19 @@ class RegistrationServiceTest {
 	@Mock
 	private ActivationTokenIssuer activationTokenIssuer;
 
+	private MeterRegistry meterRegistry;
 	private RegistrationService registrationService;
 
 	@BeforeEach
 	void setUp() {
+		meterRegistry = new SimpleMeterRegistry();
 		registrationService = new RegistrationService(
 				accountRepository,
 				passwordPolicy,
 				passwordEncoder,
 				activationTokenIssuer,
-				Clock.fixed(NOW, ZoneOffset.UTC)
+				Clock.fixed(NOW, ZoneOffset.UTC),
+				new AccountMetrics(meterRegistry)
 		);
 	}
 
@@ -80,6 +85,31 @@ class RegistrationServiceTest {
 
 		// then
 		verify(activationTokenIssuer).issue(account, NOW);
+	}
+
+	@Test
+	void shouldCountRegistration_whenAccountIsRegistered() {
+		// given
+		givenValidRegistration();
+
+		// when
+		registrationService.register(EMAIL, PASSWORD);
+
+		// then
+		assertThat(meterRegistry.get(AccountMetrics.REGISTRATIONS).counter().count()).isEqualTo(1.0);
+	}
+
+	@Test
+	void shouldNotCountRegistration_whenEmailIsAlreadyTaken() {
+		// given
+		when(passwordPolicy.validate(PASSWORD, EMAIL)).thenReturn(List.of());
+		when(accountRepository.existsByEmail(EMAIL)).thenReturn(true);
+
+		// when
+		catchThrowableOfType(BusinessException.class, () -> registrationService.register(EMAIL, PASSWORD));
+
+		// then
+		assertThat(meterRegistry.find(AccountMetrics.REGISTRATIONS).counter()).isNull();
 	}
 
 	@Test

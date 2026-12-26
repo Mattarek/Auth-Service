@@ -3,6 +3,7 @@ package com.authservice.passwordreset;
 import com.authservice.account.Account;
 import com.authservice.account.AccountRepository;
 import com.authservice.account.PasswordChangeService;
+import com.authservice.account.PasswordChangeType;
 import com.authservice.common.error.BusinessException;
 import com.authservice.common.error.ErrorCode;
 import com.authservice.token.OneTimeToken;
@@ -122,7 +123,7 @@ class PasswordResetServiceTest {
 		passwordResetService.confirmReset(RAW_TOKEN, NEW_PASSWORD);
 
 		// then
-		verify(passwordChangeService).applyNewPassword(account, NEW_PASSWORD);
+		verify(passwordChangeService).applyNewPassword(account, NEW_PASSWORD, PasswordChangeType.RESET);
 	}
 
 	@Test

@@ -126,6 +126,26 @@ class ActuatorEndpointsIT {
 	}
 
 	@Test
+	void shouldExposeRegistrationMetricForPrometheus_whenAccountIsRegistered() {
+		// given
+		api.post().uri("/api/v1/accounts")
+				.contentType(MediaType.APPLICATION_JSON)
+				.body("""
+						{"email": "metrics-%s@example.com", "password": "%s"}
+						""".formatted(UUID.randomUUID(), PASSWORD))
+				.exchange()
+				.expectStatus().isCreated();
+
+		// when
+		final String scrape = management.get().uri("/actuator/prometheus").exchange()
+				.expectStatus().isOk()
+				.expectBody(String.class).returnResult().getResponseBody();
+
+		// then
+		assertThat(scrape).contains("auth_registrations_total{application=\"auth-service\"}");
+	}
+
+	@Test
 	void shouldRequireAdmin_whenOtherActuatorEndpointIsRequested() {
 		// given
 		final String userToken = bearerTokenFor(Role.USER);

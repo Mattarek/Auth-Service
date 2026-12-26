@@ -4,6 +4,7 @@ import com.authservice.account.Account;
 import com.authservice.account.AccountRepository;
 import com.authservice.account.EmailNormalizer;
 import com.authservice.account.PasswordChangeService;
+import com.authservice.account.PasswordChangeType;
 import com.authservice.token.OneTimeToken;
 import com.authservice.token.OneTimeTokenService;
 import com.authservice.token.TokenProperties;
@@ -42,7 +43,7 @@ public class PasswordResetService {
 				TokenPurpose.PASSWORD_RESET,
 				Instant.now(clock)
 		);
-		passwordChangeService.applyNewPassword(oneTimeToken.getAccount(), newPassword);
+		passwordChangeService.applyNewPassword(oneTimeToken.getAccount(), newPassword, PasswordChangeType.RESET);
 	}
 
 	private void issueResetToken(final Account account) {
