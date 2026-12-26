@@ -26,6 +26,8 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       JWT_PRIVATE_KEY_LOCATION: file:/run/secrets/jwt-private-key
       JWT_PUBLIC_KEY_LOCATION: file:/run/secrets/jwt-public-key
+      # local demo only: there is no real email provider, so activation/reset tokens are read from the logs
+      AUTH_NOTIFICATIONS_MOCK_LOGTOKENS: "true"
     secrets:
       - jwt-private-key
       - jwt-public-key
@@ -44,8 +46,6 @@ services:
       - prometheus-data:/prometheus
     ports:
       - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
-    depends_on:
-      - app
 
   grafana:
     profiles: [ full ]
